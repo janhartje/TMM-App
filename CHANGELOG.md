@@ -12,7 +12,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The diagnostics share is limited to its own cache subdirectory; the FileProvider no
   longer exposes the whole cache directory. Older exports are removed on each new export.
 - Logcat no longer receives phone numbers, contact names or message text from the SMS
-  receiver, the outbound observer, the contact writer and the fallback notifier.
+  receiver, the outbound observer, the contact writer, the respond-via-message service
+  and the fallback notifier.
 - The fallback "copy reply" clip is marked sensitive (hidden in the Android 13+ clipboard
   preview).
 

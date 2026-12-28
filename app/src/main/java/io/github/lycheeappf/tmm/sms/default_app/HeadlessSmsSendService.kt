@@ -31,7 +31,7 @@ class HeadlessSmsSendService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val data = intent?.data
-        Log.i(TAG, "RESPOND_VIA_MESSAGE intent received: $data")
+        Log.i(TAG, "RESPOND_VIA_MESSAGE intent received (scheme=${data?.scheme})")
 
         val recipient = extractRecipient(data)
         val text = intent?.getStringExtra(Intent.EXTRA_TEXT)
