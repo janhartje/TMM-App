@@ -27,6 +27,14 @@ class ManifestHardeningTest {
     private val manifest get() = parse("src/main/AndroidManifest.xml")
     private val application get() = manifest.children("application").single()
 
+    @Test fun `Telefonie-Hardware ist als optional deklariert`() {
+        val telephony = manifest.children("uses-feature").singleOrNull {
+            it.getAttributeNS(ns, "name") == "android.hardware.telephony"
+        }
+        assertThat(telephony).isNotNull()
+        assertThat(telephony!!.getAttributeNS(ns, "required")).isEqualTo("false")
+    }
+
     @Test fun `Backup ist abgeschaltet`() {
         assertThat(application.getAttributeNS(ns, "allowBackup")).isEqualTo("false")
         assertThat(application.getAttributeNS(ns, "fullBackupContent")).isEqualTo("false")
