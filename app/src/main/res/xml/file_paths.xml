@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Deckt cacheDir, wohin DiagnosticsExporter die mfs-diagnostics-*.json schreibt. -->
-    <cache-path name="diagnostics" path="." />
+    <!-- Nur das Diagnose-Unterverzeichnis von cacheDir, in das DiagnosticsExporter schreibt. -->
+    <cache-path name="diagnostics" path="diagnostics/" />
 </paths>

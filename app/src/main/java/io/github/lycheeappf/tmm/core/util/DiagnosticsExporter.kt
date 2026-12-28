@@ -90,7 +90,12 @@ class DiagnosticsExporter @Inject constructor(
         )
         val text = json.encodeToString(payload)
         val timestamp = exportFileName.format(Date())
-        val file = File(context.cacheDir, "mfs-diagnostics-$timestamp.json")
+        // Eigenes Unterverzeichnis: der FileProvider gibt nur dieses frei. Frühere
+        // Exporte werden entfernt, damit keine alten Snapshots im Cache liegen bleiben.
+        val dir = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
+        dir.listFiles { f -> f.name.startsWith(EXPORT_PREFIX) && f.name.endsWith(EXPORT_SUFFIX) }
+            ?.forEach { it.delete() }
+        val file = File(dir, "$EXPORT_PREFIX$timestamp$EXPORT_SUFFIX")
         file.writeText(text)
         Log.i(TAG, "Diagnostics exported to ${file.absolutePath} (${file.length()} bytes)")
         return file
@@ -135,6 +140,9 @@ class DiagnosticsExporter @Inject constructor(
     companion object {
         private const val TAG = "DiagnosticsExporter"
         private const val MAX_LOG_LINES = 5000
+        private const val EXPORT_DIR = "diagnostics"
+        private const val EXPORT_PREFIX = "mfs-diagnostics-"
+        private const val EXPORT_SUFFIX = ".json"
         private val exportFileName =
             SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.GERMANY)
     }

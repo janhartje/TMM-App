@@ -102,6 +102,29 @@ class DiagnosticsExporterTest {
         assertThat(content).contains("\"authenticated\": false")
     }
 
+    @Test fun `export lands in the diagnostics subdirectory of the cache`() = runTest {
+        every { mappingDao.observeByChannel(any(), any()) } returns flowOf(emptyList())
+        every { replyHistoryDao.observeRecent(any()) } returns flowOf(emptyList())
+
+        val file = exporter().exportToCache()
+
+        assertThat(file.parentFile).isEqualTo(File(context.cacheDir, "diagnostics"))
+    }
+
+    @Test fun `a new export removes earlier exports but keeps unrelated files`() = runTest {
+        every { mappingDao.observeByChannel(any(), any()) } returns flowOf(emptyList())
+        every { replyHistoryDao.observeRecent(any()) } returns flowOf(emptyList())
+        val dir = File(context.cacheDir, "diagnostics").apply { mkdirs() }
+        val old = File(dir, "mfs-diagnostics-2020-01-01-000000.json").apply { writeText("{}") }
+        val unrelated = File(dir, "notes.txt").apply { writeText("x") }
+
+        val file = exporter().exportToCache()
+
+        assertThat(old.exists()).isFalse()
+        assertThat(unrelated.exists()).isTrue()
+        assertThat(file.exists()).isTrue()
+    }
+
     @Test fun `export masks the VIN to its last 4 chars`() = runTest {
         coEvery { teslaTokenStore.readSelectedVin() } returns "5YJ3E7EB1KF000123"
         every { mappingDao.observeByChannel(any(), any()) } returns flowOf(emptyList())
