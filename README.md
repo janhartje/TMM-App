@@ -46,9 +46,37 @@ or disable the extra contact under **Settings → Grok assistant**.
 
 ## Install
 
-Download the latest signed APK from the
-[Releases](https://github.com/LycheeAPPF/TMM-App/releases) page and install it (you may need to
+Download the latest signed APK from the upstream
+[Releases](https://github.com/LycheeAPPF/TMM-App/releases) page (upstream project) and install it (you may need to
 allow installing from unknown sources). On first launch, complete the setup cards.
+
+## Fork-Build: Debug-APK aus GitHub Actions
+
+Dieser Fork ([janhartje/TMM-App](https://github.com/janhartje/TMM-App)) baut bei jedem Push auf
+`main` und `audit/actions-delivery` (oder manuell über **Actions → Debug-APK bauen → Run workflow**)
+eine Debug-APK. Der Workflow führt zuerst die JVM-Unit-Tests aus, baut dann die APK, prüft sie mit
+`apksigner verify` und legt `app-debug.apk` zusammen mit `SHA256SUMS` als Artefakt
+`tmm-debug-apk` ab. Es entsteht kein GitHub Release und keine signierte Produktionsversion.
+
+1. Im Fork unter **Actions** den neuesten erfolgreichen Lauf „Debug-APK bauen“ öffnen.
+2. Unten bei **Artifacts** `tmm-debug-apk` herunterladen (GitHub-Login nötig) und die ZIP entpacken.
+3. Optional die Prüfsumme vergleichen: `sha256sum --check SHA256SUMS`.
+4. `app-debug.apk` auf ein Android-13+-Gerät kopieren und installieren (Installation aus
+   unbekannten Quellen für die verwendete App erlauben).
+5. App öffnen und die Einrichtungskarten abarbeiten: Standard-SMS-App-Rolle, Benachrichtigungszugriff,
+   Benachrichtigungen, Kontakte. Danach das Telefon im Tesla per Bluetooth koppeln (Nachrichtenzugriff
+   und Kontaktfreigabe am Fahrzeug erlauben) und in den App-Einstellungen das Tesla-Bluetooth-Gerät auswählen (ohne Auswahl wird ohne Verbindungsprüfung weitergeleitet).
+
+Hinweise:
+
+- Das Artefakt wird 30 Tage aufbewahrt, danach löscht GitHub es; ein neuer Lauf erzeugt es neu.
+- Die Debug-APK hat die Paketkennung `io.github.lycheeappf.tmm.debug` und ist **kein Update** der
+  Upstream-Release-App; beide lassen sich parallel installieren.
+- Debug-Builds werden mit einem Debug-Schlüssel signiert, der sich zwischen Läufen ändern kann.
+  Lässt sich eine neuere Debug-APK nicht über die vorherige installieren, die alte Debug-Version
+  deinstallieren (App-Daten vorher sichern, sie gehen dabei verloren).
+- Der Lint-Lauf (`:app:lint`) ist nicht Teil des Workflows: Er meldet einen bekannten Baseline-Fehler
+  des Compose-Detektors, der in dieser Runde nicht behoben wurde.
 
 ## Get an xAI API key
 

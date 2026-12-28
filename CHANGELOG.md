@@ -17,6 +17,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The fallback "copy reply" clip is marked sensitive (hidden in the Android 13+ clipboard
   preview).
 
+### Added
+- GitHub Actions workflow (`build-apk.yml`) that runs the unit tests, builds the debug APK,
+  verifies it with `apksigner` and uploads it with `SHA256SUMS` as a 30-day artifact.
+- Gradle wrapper pins the Gradle 8.10.2 distribution checksum.
+
 ### Changed
 - Persistent log entries are written in batches during bursts instead of one file access
   per entry. Behaviour and file format are unchanged.
