@@ -1,0 +1,58 @@
+name: Debug-APK bauen
+
+on:
+  push:
+    branches: [main, audit/actions-delivery]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Workflow-Prüfung
+        run: python3 -I .github/tests/test_apk_workflow.py
+
+      - name: Android-Plattform 36 und Build-tools 34.0.0 bereitstellen
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;34.0.0"
+
+      - name: Unit-Tests
+        run: bash ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: Debug-APK bauen
+        run: bash ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Signatur prüfen und Prüfsumme erzeugen
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/app-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose dist/app-debug.apk
+          (cd dist && sha256sum app-debug.apk > SHA256SUMS && sha256sum --check SHA256SUMS)
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tmm-debug-apk
+          path: |
+            dist/app-debug.apk
+            dist/SHA256SUMS
+          retention-days: 30
+          if-no-files-found: error
