@@ -96,6 +96,26 @@ class LintTest(unittest.TestCase):
         self.assertNotIn("34.0.0", t)
 
 
+class SechzehnKbTest(unittest.TestCase):
+    def test_zipalign_prueft_exakt_die_dist_apk_mit_16_kb_seitenausrichtung(self):
+        self.assertIn(
+            '"$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 dist/app-debug.apk',
+            text(),
+        )
+
+    def test_zipalign_laeuft_nach_dem_bau_und_vor_dem_upload(self):
+        t = text()
+        i_check = t.index("zipalign")
+        self.assertLess(t.index("cp app/build/outputs/apk/debug/app-debug.apk dist/"), i_check)
+        self.assertLess(i_check, t.index("actions/upload-artifact"))
+
+    def test_zipalign_schreibt_die_apk_nicht_um(self):
+        for zeile in text().splitlines():
+            if "zipalign" in zeile and "run:" not in zeile:
+                self.assertRegex(zeile, r"zipalign\"? -c ")
+                self.assertNotRegex(zeile, r"zipalign\"? (-f|-p|-v\s+-f)\b")
+
+
 class WrapperTest(unittest.TestCase):
     def test_distribution_hash_gesetzt(self):
         self.assertIn(

@@ -80,6 +80,9 @@ Hinweise:
   `ci/android-lint`. Toolchain: AGP 8.10.1, Gradle 8.11.1 (per SHA-256 gepinnt), JDK 17,
   Android-Plattform 36, Build-tools 35.0.0. Unter AGP 8.7.2 stürzte Lint im Compose-Detektor
   `FrequentlyChangingValue` ab.
+- Nach dem Bau prüft der Workflow `dist/app-debug.apk` mit `zipalign -c -P 16 4` (Build-tools 35.0.0),
+  ohne die APK zu verändern. Das belegt nur die ZIP-Ausrichtung für 16-KB-Speicherseiten, keinen
+  Test auf einem Gerät.
 
 ## Get an xAI API key
 

@@ -51,6 +51,11 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose dist/app-debug.apk
           (cd dist && sha256sum app-debug.apk > SHA256SUMS && sha256sum --check SHA256SUMS)
 
+      - name: 16-KB-ZIP-Ausrichtung prüfen
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 dist/app-debug.apk
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: tmm-debug-apk
