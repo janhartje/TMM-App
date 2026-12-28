@@ -109,11 +109,19 @@ class SechzehnKbTest(unittest.TestCase):
         self.assertLess(t.index("cp app/build/outputs/apk/debug/app-debug.apk dist/"), i_check)
         self.assertLess(i_check, t.index("actions/upload-artifact"))
 
-    def test_zipalign_schreibt_die_apk_nicht_um(self):
-        for zeile in text().splitlines():
-            if "zipalign" in zeile and "run:" not in zeile:
-                self.assertRegex(zeile, r"zipalign\"? -c ")
-                self.assertNotRegex(zeile, r"zipalign\"? (-f|-p|-v\s+-f)\b")
+    def test_zipalign_fehler_stoppt_den_upload(self):
+        t = text()
+        self.assertNotIn("continue-on-error", t)
+        blocks = re.split(r"(?m)^      - ", t)
+        check, = [block for block in blocks if "/zipalign" in block]
+        self.assertEqual(check.strip().splitlines(), [
+            "name: 16-KB-ZIP-Ausrichtung prüfen",
+            "        run: |",
+            "          set -euo pipefail",
+            '          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 dist/app-debug.apk',
+        ])
+        upload, = [block for block in blocks if "uses: actions/upload-artifact@" in block]
+        self.assertNotRegex(upload, r"(?m)^\s+if:")
 
 
 class WrapperTest(unittest.TestCase):
