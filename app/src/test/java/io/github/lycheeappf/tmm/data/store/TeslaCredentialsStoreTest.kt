@@ -7,6 +7,14 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 
+// Synthetische Testwerte, keine echten Zugangsdaten.
+private const val FAKE_CRED_0 = "client-secret"
+private const val FAKE_CRED_1 = "ta-secret.XYZ~987"
+private const val FAKE_CRED_2 = " client-secret  "
+private const val FAKE_CRED_3 = "secret\rvalue"
+private const val FAKE_CRED_4 = "first-secret"
+private const val FAKE_CRED_5 = "second-secret"
+
 /**
  * Vertragstests für die [TeslaCredentialsStore]-Schnittstelle (core/security) über
  * einen In-Memory-Fake — dasselbe Muster wie beim xAI [io.github.lycheeappf.tmm.core.security.ApiKeyStore]:
@@ -40,7 +48,7 @@ class TeslaCredentialsStoreTest {
         // Keystore-Reset (Werkseinstellungen / Backup-Restore): der Ciphertext
         // liegt noch im DataStore (isSet-Schnellpfad = true), aber read() muss
         // null liefern — die UI zeigt dann den Einrichtungshinweis.
-        store.write(TeslaCredentials(clientId = "client-id", clientSecret = "client-secret"))
+        store.write(TeslaCredentials(clientId = "client-id", clientSecret = FAKE_CRED_0))
         store.simulateKeystoreReset = true
 
         assertThat(store.read()).isNull()
@@ -52,7 +60,7 @@ class TeslaCredentialsStoreTest {
     @Test fun `write then read round-trips the credentials`() = runTest {
         val credentials = TeslaCredentials(
             clientId = "abcd1234-client",
-            clientSecret = "ta-secret.XYZ~987"
+            clientSecret = FAKE_CRED_1
         )
         store.write(credentials)
 
@@ -69,17 +77,17 @@ class TeslaCredentialsStoreTest {
     }
 
     @Test fun `write trims surrounding whitespace before persisting`() = runTest {
-        store.write(TeslaCredentials(clientId = "  client-id \t", clientSecret = " client-secret  "))
+        store.write(TeslaCredentials(clientId = "  client-id \t", clientSecret = FAKE_CRED_2))
 
         assertThat(store.read())
-            .isEqualTo(TeslaCredentials(clientId = "client-id", clientSecret = "client-secret"))
+            .isEqualTo(TeslaCredentials(clientId = "client-id", clientSecret = FAKE_CRED_0))
     }
 
     // ---- Validierung (Vertrag: nicht leer, kein CR/LF) -----------------------
 
     @Test fun `write rejects a blank client id`() = runTest {
         val failure = runCatching {
-            store.write(TeslaCredentials(clientId = "   ", clientSecret = "client-secret"))
+            store.write(TeslaCredentials(clientId = "   ", clientSecret = FAKE_CRED_0))
         }.exceptionOrNull()
 
         assertThat(failure).isInstanceOf(IllegalArgumentException::class.java)
@@ -98,7 +106,7 @@ class TeslaCredentialsStoreTest {
     @Test fun `write rejects credentials containing a newline`() = runTest {
         // Newline/CR würden das OkHttp-Form-Encoding des Token-Requests zerstören.
         val failure = runCatching {
-            store.write(TeslaCredentials(clientId = "client\nid", clientSecret = "client-secret"))
+            store.write(TeslaCredentials(clientId = "client\nid", clientSecret = FAKE_CRED_0))
         }.exceptionOrNull()
 
         assertThat(failure).isInstanceOf(IllegalArgumentException::class.java)
@@ -106,7 +114,7 @@ class TeslaCredentialsStoreTest {
 
     @Test fun `write rejects credentials containing a carriage return`() = runTest {
         val failure = runCatching {
-            store.write(TeslaCredentials(clientId = "client-id", clientSecret = "secret\rvalue"))
+            store.write(TeslaCredentials(clientId = "client-id", clientSecret = FAKE_CRED_3))
         }.exceptionOrNull()
 
         assertThat(failure).isInstanceOf(IllegalArgumentException::class.java)
@@ -115,7 +123,7 @@ class TeslaCredentialsStoreTest {
     @Test fun `rejected write keeps previously saved credentials intact`() = runTest {
         // Validierung passiert VOR dem Persistieren — ein ungültiger Schreibversuch
         // darf einen gültigen Bestand nicht anfassen.
-        val existing = TeslaCredentials(clientId = "client-id", clientSecret = "client-secret")
+        val existing = TeslaCredentials(clientId = "client-id", clientSecret = FAKE_CRED_0)
         store.write(existing)
 
         runCatching { store.write(TeslaCredentials(clientId = "", clientSecret = "new-secret")) }
@@ -127,7 +135,7 @@ class TeslaCredentialsStoreTest {
     // ---- Clear ---------------------------------------------------------------
 
     @Test fun `clear removes saved credentials`() = runTest {
-        store.write(TeslaCredentials(clientId = "client-id", clientSecret = "client-secret"))
+        store.write(TeslaCredentials(clientId = "client-id", clientSecret = FAKE_CRED_0))
 
         store.clear()
 
@@ -143,12 +151,12 @@ class TeslaCredentialsStoreTest {
     }
 
     @Test fun `credentials can be saved again after clear`() = runTest {
-        store.write(TeslaCredentials(clientId = "first-id", clientSecret = "first-secret"))
+        store.write(TeslaCredentials(clientId = "first-id", clientSecret = FAKE_CRED_4))
         store.clear()
-        store.write(TeslaCredentials(clientId = "second-id", clientSecret = "second-secret"))
+        store.write(TeslaCredentials(clientId = "second-id", clientSecret = FAKE_CRED_5))
 
         assertThat(store.read())
-            .isEqualTo(TeslaCredentials(clientId = "second-id", clientSecret = "second-secret"))
+            .isEqualTo(TeslaCredentials(clientId = "second-id", clientSecret = FAKE_CRED_5))
     }
 }
 

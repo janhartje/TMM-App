@@ -35,6 +35,9 @@ import java.net.URLDecoder
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+// Synthetische Testwerte, keine echten Zugangsdaten.
+private const val FAKE_CRED_0 = "client-secret-1"
+
 /**
  * Tests für [TeslaAuthManager] gegen einen MockWebServer und In-Memory-Fakes
  * der Stores. Robolectric ist hier unvermeidbar: der Manager parst Token-
@@ -376,7 +379,7 @@ private class FakeTeslaTokenStore : TeslaTokenStore {
 
 private class FakeTeslaCredentialsStore(
     @Volatile var credentials: TeslaCredentials? =
-        TeslaCredentials(clientId = "client-id-1", clientSecret = "client-secret-1")
+        TeslaCredentials(clientId = "client-id-1", clientSecret = FAKE_CRED_0)
 ) : TeslaCredentialsStore {
     override suspend fun read(): TeslaCredentials? = credentials
     override suspend fun write(credentials: TeslaCredentials) { this.credentials = credentials }
