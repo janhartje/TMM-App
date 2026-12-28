@@ -81,4 +81,43 @@ class LogFileStoreTest {
         assertThat(s.readTail(10).map { it.message }).contains("async")
         s.close()
     }
+
+    @Test fun `writeEntries gives the same file content as sequential writeEntry calls`() {
+        val entries = (0 until 25).map { entry("m$it", ts = it.toLong()) }
+        val single = LogFileStore(File(tmp.root, "single"), UnconfinedTestDispatcher(), 1_000_000)
+        entries.forEach { single.writeEntry(it) }
+        val batched = LogFileStore(File(tmp.root, "batched"), UnconfinedTestDispatcher(), 1_000_000)
+        batched.writeEntries(entries)
+
+        assertThat(File(tmp.root, "batched/${LogFileStore.CURRENT}").readText())
+            .isEqualTo(File(tmp.root, "single/${LogFileStore.CURRENT}").readText())
+    }
+
+    @Test fun `writeEntries rotates exactly like sequential writeEntry calls`() {
+        val entries = (0 until 10).map { entry("m$it", ts = it.toLong()) }
+        val single = LogFileStore(File(tmp.root, "single"), UnconfinedTestDispatcher(), 70)
+        entries.forEach { single.writeEntry(it) }
+        val batched = LogFileStore(File(tmp.root, "batched"), UnconfinedTestDispatcher(), 70)
+        batched.writeEntries(entries)
+
+        for (name in listOf(LogFileStore.CURRENT, LogFileStore.PREV)) {
+            assertThat(File(tmp.root, "batched/$name").readText())
+                .isEqualTo(File(tmp.root, "single/$name").readText())
+        }
+    }
+
+    @Test fun `writeEntries with an empty list writes nothing`() {
+        val s = store()
+        s.writeEntries(emptyList())
+        assertThat(s.readTail(10)).isEmpty()
+    }
+
+    @Test fun `appended burst is persisted completely and in order`() = runTest {
+        val s = LogFileStore(File(tmp.root, "diagnostics"), StandardTestDispatcher(testScheduler))
+        repeat(150) { s.append(entry("b$it", ts = it.toLong())) }
+        advanceUntilIdle()
+        val messages = s.readTail(1000).map { it.message }.asReversed()
+        assertThat(messages).containsExactlyElementsIn((0 until 150).map { "b$it" }).inOrder()
+        s.close()
+    }
 }

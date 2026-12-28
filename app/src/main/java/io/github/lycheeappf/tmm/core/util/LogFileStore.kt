@@ -33,7 +33,17 @@ class LogFileStore(
     private val channel = Channel<LogBuffer.LogEntry>(capacity = CHANNEL_CAPACITY)
 
     init {
-        scope.launch { for (entry in channel) writeEntry(entry) }
+        scope.launch {
+            for (first in channel) {
+                // Bei Bursts alles Bereitliegende mit einem Dateizugriff schreiben.
+                val batch = arrayListOf(first)
+                while (batch.size < MAX_BATCH) {
+                    val next = channel.tryReceive().getOrNull() ?: break
+                    batch.add(next)
+                }
+                writeEntries(batch)
+            }
+        }
     }
 
     /** Non-blocking: legt den Eintrag in den Channel. Voll → verwerfen (best-effort). */
@@ -47,6 +57,34 @@ class LogFileStore(
             if (!dir.exists()) dir.mkdirs()
             rotateIfNeeded()
             File(dir, CURRENT).appendText(format(entry) + "\n")
+        }
+    }
+
+    /**
+     * Schreibt mehrere Einträge mit einem Dateizugriff statt einem je Eintrag.
+     * Gleiche Zeilen und gleiche Rotation wie wiederholtes [writeEntry]: die
+     * Dateigröße wird mitgezählt, bei Erreichen der Schwelle wird der Puffer
+     * geschrieben und rotiert.
+     */
+    internal fun writeEntries(entries: List<LogBuffer.LogEntry>) {
+        if (entries.isEmpty()) return
+        runCatching {
+            if (!dir.exists()) dir.mkdirs()
+            val current = File(dir, CURRENT)
+            var size = if (current.exists()) current.length() else 0L
+            val buffer = StringBuilder()
+            for (entry in entries) {
+                if (size >= rotateThresholdBytes) {
+                    if (buffer.isNotEmpty()) current.appendText(buffer.toString())
+                    buffer.clear()
+                    rotateIfNeeded()
+                    size = 0L
+                }
+                val line = format(entry) + "\n"
+                buffer.append(line)
+                size += line.toByteArray(Charsets.UTF_8).size
+            }
+            if (buffer.isNotEmpty()) current.appendText(buffer.toString())
         }
     }
 
@@ -108,5 +146,6 @@ class LogFileStore(
         const val PREV = "tmm-log.prev"
         private const val ROTATE_THRESHOLD_BYTES = 2L * 1024 * 1024 // 2 MB → Cap ≈ 4 MB
         private const val CHANNEL_CAPACITY = 256
+        private const val MAX_BATCH = 64
     }
 }
