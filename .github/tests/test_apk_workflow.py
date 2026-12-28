@@ -121,7 +121,7 @@ class SechzehnKbTest(unittest.TestCase):
             '          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 dist/app-debug.apk',
         ])
         upload, = [block for block in blocks if "uses: actions/upload-artifact@" in block]
-        self.assertNotRegex(upload, r"(?m)^\s+if:")
+        self.assertNotRegex(upload, r"(?m)^[ \t]*if[ \t]*:")
 
 
 class WrapperTest(unittest.TestCase):
