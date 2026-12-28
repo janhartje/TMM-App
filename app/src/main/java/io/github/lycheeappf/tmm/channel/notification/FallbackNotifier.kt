@@ -3,6 +3,9 @@ package io.github.lycheeappf.tmm.channel.notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ClipData
+import android.content.ClipDescription
+import android.os.PersistableBundle
+import io.github.lycheeappf.tmm.core.util.LogSafe
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -57,7 +60,7 @@ class FallbackNotifier @Inject constructor(
         } catch (e: SecurityException) {
             android.util.Log.e(
                 "FallbackNotifier",
-                "POST_NOTIFICATIONS denied — lost reply for ${payload.conversationLabel}: $text",
+                "POST_NOTIFICATIONS denied — reply not delivered ${LogSafe.textLength(text)}",
                 e
             )
         } catch (e: Exception) {
@@ -76,7 +79,15 @@ class FallbackNotifier @Inject constructor(
          */
         fun copyToClipboard(context: Context, text: String) {
             val cm = context.getSystemService<ClipboardManager>() ?: return
-            cm.setPrimaryClip(ClipData.newPlainText("Tesla Reply", text))
+            cm.setPrimaryClip(buildClip(text))
         }
+
+        /** Reply-Text als sensibel markiert: Android 13+ blendet ihn in der Clipboard-Vorschau aus. */
+        internal fun buildClip(text: String): ClipData =
+            ClipData.newPlainText("Tesla Reply", text).apply {
+                description.extras = PersistableBundle().apply {
+                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                }
+            }
     }
 }

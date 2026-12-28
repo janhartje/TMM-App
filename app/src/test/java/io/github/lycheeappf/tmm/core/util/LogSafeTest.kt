@@ -29,7 +29,8 @@ class LogSafeTest {
         val forbidden = listOf(
             Regex("""Log\.\w\(.*body=[$]\w"""),
             Regex("""Log\.\w\(.*[$]displayName"""),
-            Regex("""Log\.\w\(.*from [$]address""")
+            Regex("""Log\.\w\(.*from [$]address"""),
+            Regex("""lost reply for""")
         )
         val offenders = File("src/main/java").walkTopDown().filter { it.extension == "kt" }
             .flatMap { f ->
