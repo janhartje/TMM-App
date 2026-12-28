@@ -2,7 +2,7 @@ name: Debug-APK bauen
 
 on:
   push:
-    branches: [main, audit/actions-delivery]
+    branches: [main, audit/actions-delivery, ci/android-lint]
   workflow_dispatch:
 
 permissions:
@@ -29,10 +29,13 @@ jobs:
       - name: Workflow-Prüfung
         run: python3 -I .github/tests/test_apk_workflow.py
 
-      - name: Android-Plattform 36 und Build-tools 34.0.0 bereitstellen
+      - name: Android-Plattform 36 und Build-tools 35.0.0 bereitstellen
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;34.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Android Lint
+        run: bash ./gradlew --no-daemon :app:lintDebug
 
       - name: Unit-Tests
         run: bash ./gradlew --no-daemon :app:testDebugUnitTest
@@ -45,7 +48,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/app-debug.apk
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose dist/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose dist/app-debug.apk
           (cd dist && sha256sum app-debug.apk > SHA256SUMS && sha256sum --check SHA256SUMS)
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

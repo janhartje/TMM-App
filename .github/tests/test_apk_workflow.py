@@ -12,7 +12,9 @@ PINS = {
     "actions/setup-java": "cf277c60eb25467037889841efdb72551f06f6c3",
     "actions/upload-artifact": "ea165f8d65b6e75b540449e92b4886f43607fa02",
 }
-GRADLE_SHA256 = "31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26"
+GRADLE_SHA256 = "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6"
+GRADLE_URL = "https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip"
+VERSIONS = ROOT / "gradle" / "libs.versions.toml"
 
 
 def text() -> str:
@@ -29,7 +31,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_trigger_push_main_und_lieferbranch_sowie_dispatch(self):
         t = text()
-        self.assertRegex(t, r"branches:\s*\[\s*main\s*,\s*audit/actions-delivery\s*\]")
+        self.assertRegex(t, r"branches:\s*\[\s*main\s*,\s*audit/actions-delivery\s*,\s*ci/android-lint\s*\]")
         self.assertIn("workflow_dispatch:", t)
         self.assertNotIn("pull_request_target", t)
 
@@ -46,7 +48,7 @@ class WorkflowTest(unittest.TestCase):
         self.assertRegex(t, r"distribution:\s*temurin")
         self.assertRegex(t, r"java-version:\s*['\"]?17")
         self.assertIn("platforms;android-36", t)
-        self.assertIn("build-tools;34.0.0", t)
+        self.assertIn("build-tools;35.0.0", t)
         self.assertIn("bash ./gradlew", t)
         self.assertNotRegex(t, r"(?m)^\s*run:\s*\./gradlew")
 
@@ -75,12 +77,40 @@ class WorkflowTest(unittest.TestCase):
             self.assertNotIn(verboten, t)
 
 
+class LintTest(unittest.TestCase):
+    def test_lint_schritt_laeuft_vor_apk_bau_und_upload(self):
+        t = text()
+        self.assertIn(":app:lintDebug", t)
+        self.assertLess(t.index(":app:lintDebug"), t.index(":app:assembleDebug"))
+        self.assertLess(t.index(":app:lintDebug"), t.index("actions/upload-artifact"))
+
+    def test_lint_ist_nicht_aufweichbar(self):
+        t = text()
+        self.assertNotIn("continue-on-error", t)
+        self.assertNotRegex(t, r"lintDebug[^\n]*(\|\||;\s*true)")
+        self.assertNotRegex(t, r"(?i)-x\s+lint")
+
+    def test_build_tools_der_signaturpruefung_passen_zur_installation(self):
+        t = text()
+        self.assertIn("build-tools/35.0.0/apksigner", t)
+        self.assertNotIn("34.0.0", t)
+
+
 class WrapperTest(unittest.TestCase):
     def test_distribution_hash_gesetzt(self):
         self.assertIn(
             f"distributionSha256Sum={GRADLE_SHA256}",
             WRAPPER.read_text(encoding="utf-8").splitlines(),
         )
+
+    def test_distribution_url_passt_zum_hash(self):
+        self.assertIn(
+            f"distributionUrl={GRADLE_URL}",
+            WRAPPER.read_text(encoding="utf-8").splitlines(),
+        )
+
+    def test_agp_ist_mit_gradle_8_11_1_und_api_36_vereinbar(self):
+        self.assertRegex(VERSIONS.read_text(encoding="utf-8"), r'(?m)^agp = "8\.10\.1"$')
 
 
 if __name__ == "__main__":
