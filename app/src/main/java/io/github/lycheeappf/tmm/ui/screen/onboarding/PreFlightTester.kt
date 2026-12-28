@@ -11,6 +11,7 @@ import android.telephony.SmsManager
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.lycheeappf.tmm.core.model.ChannelId
+import io.github.lycheeappf.tmm.core.util.LogSafe
 import io.github.lycheeappf.tmm.core.model.FakeAddress
 import io.github.lycheeappf.tmm.data.store.SettingsStore
 import kotlinx.coroutines.CompletableDeferred
@@ -89,7 +90,7 @@ class PreFlightTester @Inject constructor(
                     settingsStore.setPreflightResult(SettingsStore.PREFLIGHT_OK)
                 }
             }
-            Log.i(TAG, "Pre-flight for $address: $outcome (resultCode=$resultCode)")
+            Log.i(TAG, "Pre-flight for ${LogSafe.address(address)}: $outcome (resultCode=$resultCode)")
             return outcome
         } finally {
             runCatching { context.unregisterReceiver(receiver) }
@@ -110,7 +111,7 @@ class PreFlightTester @Inject constructor(
             @Suppress("DEPRECATION") SmsManager.getDefault()
         }
         smsManager.sendTextMessage(address, null, "x", sentIntent, null)
-        Log.i(TAG, "Pre-flight test SMS dispatched to $address (sentAction=$sentAction)")
+        Log.i(TAG, "Pre-flight test SMS dispatched to ${LogSafe.address(address)} (sentAction=$sentAction)")
         true
     } catch (e: Exception) {
         Log.e(TAG, "sendTestSms failed", e)

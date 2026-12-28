@@ -462,7 +462,7 @@ class ContactSyncWriter @Inject constructor(
         )
         return try {
             context.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
-            Log.i(TAG, "Inserted contact $displayName ($fakeAddress)")
+            Log.i(TAG, "Inserted contact ($fakeAddress)")
             true
         } catch (e: Exception) {
             Log.e(TAG, "insertNewContact failed for $fakeAddress", e)

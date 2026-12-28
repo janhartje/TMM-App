@@ -17,6 +17,7 @@ import io.github.lycheeappf.tmm.channel.llm.InjectedMessageLedger
 import io.github.lycheeappf.tmm.core.di.IoDispatcher
 import io.github.lycheeappf.tmm.core.locale.localizedString
 import io.github.lycheeappf.tmm.core.model.FakeAddress
+import io.github.lycheeappf.tmm.core.util.LogSafe
 import io.github.lycheeappf.tmm.core.util.LogBuffer
 import io.github.lycheeappf.tmm.data.repository.ReplyHistoryRecorder
 import io.github.lycheeappf.tmm.data.store.SettingsStore
@@ -247,9 +248,7 @@ class OutboundSmsObserver @Inject constructor(
 
         if (isFirstDispatch) {
             // LLM-Channel-Diktate enthalten u.U. private Prompts — redacten.
-            val isLlmAddress = cls.channelCode == io.github.lycheeappf.tmm.core.model.ChannelId.LLM.code
-            val bodyForLog = if (isLlmAddress) "<llm-prompt redacted>" else row.body.take(40)
-            Log.i(TAG, "Tesla reply detected: addr=${row.address} body=$bodyForLog")
+            Log.i(TAG, "Tesla reply detected: addr=${row.address} body=${LogSafe.textLength(row.body)}")
             val result: ReplyResult? = try {
                 dispatcher.dispatch(cls.mappingId, cls.channelCode, row.body)
             } catch (e: Exception) {
@@ -347,13 +346,7 @@ class OutboundSmsObserver @Inject constructor(
      * PII und bleiben zur Diagnose sichtbar; echte Rufnummern werden maskiert, damit
      * sie nicht über [io.github.lycheeappf.tmm.core.util.DiagnosticsExporter] lecken.
      */
-    private fun addrForLog(address: String): String =
-        if (FakeAddress.isFakeAddress(address)) address else maskReal(address)
-
-    private fun maskReal(address: String): String {
-        val digits = address.filter { it.isDigit() }
-        return if (digits.length >= 4) "•••${digits.takeLast(4)}" else "•••"
-    }
+    private fun addrForLog(address: String): String = LogSafe.address(address)
 
     companion object {
         private const val TAG = "OutboundSmsObserver"

@@ -20,6 +20,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import io.github.lycheeappf.tmm.MainActivity
+import io.github.lycheeappf.tmm.core.util.LogSafe
 import io.github.lycheeappf.tmm.MfsApplication
 import io.github.lycheeappf.tmm.R
 import io.github.lycheeappf.tmm.core.locale.localizedString
@@ -88,7 +89,7 @@ class DeliverSmsReceiver : BroadcastReceiver() {
             null
         }
 
-        Log.d(TAG, "Inserted real SMS from $address (${body.length} chars), uri=$insertedUri, threadId=$threadId")
+        Log.d(TAG, "Inserted real SMS from ${LogSafe.address(address)} (${body.length} chars), uri=$insertedUri, threadId=$threadId")
         postIncomingSmsNotification(context, address, resolveSenderName(context, address), body, threadId)
     }
 
