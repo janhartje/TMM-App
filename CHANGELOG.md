@@ -6,6 +6,20 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- Cloud backup and device transfer now exclude every app data domain (files, databases,
+  preferences, external storage), not only the root domain.
+- The diagnostics share is limited to its own cache subdirectory; the FileProvider no
+  longer exposes the whole cache directory. Older exports are removed on each new export.
+- Logcat no longer receives phone numbers, contact names or message text from the SMS
+  receiver, the outbound observer, the contact writer and the fallback notifier.
+- The fallback "copy reply" clip is marked sensitive (hidden in the Android 13+ clipboard
+  preview).
+
+### Changed
+- Persistent log entries are written in batches during bursts instead of one file access
+  per entry. Behaviour and file format are unchanged.
+
 ## [1.1.0] — 2026-09-15
 
 Point release on top of v1.0.1: multiple Teslas in one Bluetooth gate,
