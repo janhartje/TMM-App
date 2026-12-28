@@ -75,8 +75,11 @@ Hinweise:
 - Debug-Builds werden mit einem Debug-Schlüssel signiert, der sich zwischen Läufen ändern kann.
   Lässt sich eine neuere Debug-APK nicht über die vorherige installieren, die alte Debug-Version
   deinstallieren (App-Daten vorher sichern, sie gehen dabei verloren).
-- Der Lint-Lauf (`:app:lint`) ist nicht Teil des Workflows: Er meldet einen bekannten Baseline-Fehler
-  des Compose-Detektors, der in dieser Runde nicht behoben wurde.
+- Der Workflow führt vor Unit-Tests und APK-Bau `:app:lintDebug` aus. Schlägt Lint fehl, entsteht
+  kein Artefakt. Er läuft auf `main`, `audit/actions-delivery` und dem temporären Branch
+  `ci/android-lint`. Toolchain: AGP 8.10.1, Gradle 8.11.1 (per SHA-256 gepinnt), JDK 17,
+  Android-Plattform 36, Build-tools 35.0.0. Unter AGP 8.7.2 stürzte Lint im Compose-Detektor
+  `FrequentlyChangingValue` ab.
 
 ## Get an xAI API key
 

@@ -4,7 +4,7 @@ Unofficial Android app (`io.github.lycheeappf.tmm`) that bridges phone messenger
 
 ## Commands
 
-Use the Gradle wrapper, never a system gradle. Windows = `gradlew.bat`; README uses `./gradlew`. Both wrap Gradle 8.10.2. JDK 17 + Android SDK API 36 required.
+Use the Gradle wrapper, never a system gradle. Windows = `gradlew.bat`; README uses `./gradlew`. Both wrap Gradle 8.11.1. JDK 17 + Android SDK API 36 required.
 
 | Task | Command |
 |---|---|
@@ -57,13 +57,13 @@ Pragmatic clean architecture. `domain/` holds pure interfaces + models (no Andro
 
 | | |
 |---|---|
-| AGP | 8.7.2 | Kotlin | 2.0.21 | KSP | 2.0.21-1.0.27 (Room + Hilt; **not kapt**) |
+| AGP | 8.10.1 | Kotlin | 2.0.21 | KSP | 2.0.21-1.0.27 (Room + Hilt; **not kapt**) |
 | compileSdk/targetSdk | 36 | minSdk | 33 | JDK / jvmTarget | 17 |
 | Hilt | 2.52 | Room | 2.6.1, v1 schema (`app/schemas/`) | WorkManager | 2.10.0, Hilt-integrated |
 | Compose | BOM 2025.06.01, Material3 1.4.0 (pinned) | DataStore | Preferences | Retrofit/OkHttp | LLM path only |
 | kotlinx.serialization | JSON (`ignoreUnknownKeys`, `explicitNulls=false`, `encodeDefaults=true`) | | | | |
 
-Configuration cache, build cache, and parallel execution are all ON (`gradle.properties`). `compileSdk=36` is ahead of AGP 8.7.2's tested range — warning silenced via `android.suppressUnsupportedCompileSdk=36`.
+Configuration cache, build cache, and parallel execution are all ON (`gradle.properties`). `compileSdk=36` is within the tested range of AGP 8.10.1.
 
 ## Conventions & gotchas
 
